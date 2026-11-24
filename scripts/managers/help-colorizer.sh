@@ -28,53 +28,89 @@ reset='\e[0m'
 
 cli='--help -h print this help message
 --version -v print a version of this program
---options -o print parsable list of options in "{long}|{short}" format per line
---codes -c print parsable list of codes in "{code}" format per line
+--options -o print parsable list of options in **{long}|{short}** format per line
+--codes -c print parsable list of codes in **{code}** format per line
 --just -j print just specific sections of help in the preferred order
---keys -k print parsable list of configuration option in "{option}" format per line
---disable -d {target} disable highlighting for specified items (check # Argument format #)
+--keys -k print parsable list of configuration option in **{option}** format per line
+--disable -d {target} disable highlighting for specified items (check #Argument format#)
 --completion -C generate bash completion
 --theme -t specify theme file to use
---format | -f format a theme file and print formatting result without touching the original theme
---remove-comments | -r remove comments from a theme file file without touching the original theme
+--format -f format a theme file and print formatting result without touching the original theme
+--remove-comments -r remove comments from a theme file file without touching the original theme
 --preview -p preview theme file with syntax highlighting
---header-style -H {color} specify header color (override theme preference, check # Argument format #)
---bold-style -b {color} specify bold color (override theme preference, check # Argument format #)
---italic-style -i {color} specify italic color (override theme preference, check # Argument format #)
---options-style -O {color} specify options color (override theme preference, check # Argument format #)
---placeholders-style -P {color} specify placeholders color (override theme preference, check # Argument format #)'
+--header-style -H {color} specify header color (override theme preference, check #Argument format#)
+--bold-style -b {color} specify bold color (override theme preference, check #Argument format#)
+--italic-style -i {color} specify italic color (override theme preference, check #Argument format#)
+--options-style -O {color} specify options color (override theme preference, check #Argument format#)
+--placeholders-style -P {color} specify placeholders color (override theme preference, check #Argument format#)'
 
-codes='0 a successfull execution
-1 an invalid option
-2 an invalid option argument
-3 an invalid theme key
-4 an invalid theme key value'
+codes='**0** a successfull execution
+**1** an invalid option
+**2** an invalid option argument
+**3** an invalid theme key
+**4** an invalid theme key value'
 
-notation='{placeholder} a placeholder with arbitrary text content resulting in "./theme.ini" e.g.
-{first|or} a placeholder with two alternatives "first" and "or" (adding more alternatives is possible via "|") resulting in "first" e.g.
-{bold?} text item containing "bold" or nothing
-{(first|or) ...} a placeholder {first|or} which can be repeated via one space resulting in "first second" e.g.'
+notation='{placeholder} a placeholder with arbitrary text content resulting in **./theme.ini** e.g.
+{first|or} a placeholder with two alternatives **first** and **or** (adding more alternatives is possible via **|**) resulting in **first** e.g.
+{bold?} text item containing **bold** or nothing
+{(first|or) ...} a placeholder {first|or} which can be repeated via one space resulting in **first second** e.g.'
 
 color_format='{bold?} {italic?} {black|red|green|yellow|blue|magenta|cyan|white}'
+
+# Signature: {input} | __color_apply_once -> {colored output}
+# [pipeline filter]
+__color_apply_once() {
+    __color_apply_once__in_text="$(cat /dev/stdin)"
+
+    __color_apply_once__delimiter_characters=''
+
+    __color_apply_once__option_regex='-\+[A-Za-z0-9-]\{1,\}'
+    __color_apply_once__placeholder_regex='{[A-Za-z0-9_?| .,()]\{1,\}}'
+    __color_apply_once__header_regex='#\{1,\}\([^#]\{1,\}\)\{1,\}#'
+    __color_apply_once__bold_regex='\*\{2\}\([^*]\{1,\}\)\*\{2\}'
+    __color_apply_once__italic_regex='_\([^*]\{1,\}\)_'
+
+    __color_apply_once__option_color=36
+    __color_apply_once__placeholder_color=33
+    __color_apply_once__header_color=32
+    __color_apply_once__bold_color=1
+    __color_apply_once__italic_color=3
+
+    __color_apply_once__delimiter_regex='[][ (){}:;,.?!/\]'
+
+    # shellcheck disable=SC2059
+    printf "$(echo "$__color_apply_once__in_text" |
+        command sed -e "s/\($__color_apply_once__delimiter_regex\)\($__color_apply_once__option_regex\)\($__color_apply_once__delimiter_regex\)/\1\\\e[${__color_apply_once__option_color}m\2\\\e[0m\3/g" \
+            -e "s/^\($__color_apply_once__option_regex\)\($__color_apply_once__delimiter_regex\)/\\\e[${__color_apply_once__option_color}m\1\\\e[0m\2/g" \
+            -e "s/\($__color_apply_once__delimiter_regex\)\($__color_apply_once__option_regex\)\$/\1\\\e[${__color_apply_once__option_color}m\2\\\e[0m/g" \
+            \
+            -e "s/\($__color_apply_once__delimiter_regex\)\($__color_apply_once__placeholder_regex\)\($__color_apply_once__delimiter_regex\)/\1\\\e[${__color_apply_once__placeholder_color}m\2\\\e[0m\3/g" \
+            -e "s/^\($__color_apply_once__placeholder_regex\)\($__color_apply_once__delimiter_regex\)/\\\e[${__color_apply_once__placeholder_color}m\1\\\e[0m\2/g" \
+            -e "s/\($__color_apply_once__delimiter_regex\)\($__color_apply_once__placeholder_regex\)\$/\1\\\e[${__color_apply_once__placeholder_color}m\2\\\e[0m/g" \
+            \
+            -e "s/$__color_apply_once__header_regex/\\\e[${__color_apply_once__header_color}m\1\\\e[0m/g" \
+            \
+            -e "s/$__color_apply_once__bold_regex/\\\e[${__color_apply_once__bold_color}m\1\\\e[0m/g" \
+            -e "s/$__color_apply_once__italic_regex/\\\e[${__color_apply_once__italic_color}m\1\\\e[0m/g")\n"
+}
 
 # Signature: {input} | color_apply -> {colored output}
 # [pipeline filter]
 color_apply() {
     __color_apply__in_text="$(cat /dev/stdin)"
-    __color_apply__option_regex='--\+[A-Za-z-]\{1,\}'
-    __color_apply__placeholder_regex='{[A-Za-z0-9_?| .,()]\{1,\}}'
-    __color_apply__header_regex='#\{1,\} \(.\{1,\}\) \{1,\}#'
-    __color_apply__option_color=36
-    __color_apply_placeholder_color=33
-    __color_apply_header_color=32
 
-    # shellcheck disable=SC2059
-    printf "$(echo "$__color_apply__in_text" |
-        command sed "s/ \($__color_apply__option_regex\) / \\\e[${__color_apply__option_color}m\1\\\e[0m /g" |
-        command sed "s/^\($__color_apply__option_regex\) /\\\e[${__color_apply__option_color}m\1\\\e[0m /g" |
-        command sed "s/ \($__color_apply__option_regex\)$/ \\\e[${__color_apply__option_color}m\1\\\e[0m/g" |
-        command sed "s/\($__color_apply__placeholder_regex\)/\\\e[${__color_apply_placeholder_color}m\1\\\e[0m/g" |
-        command sed "s/$__color_apply__header_regex/\\\e[${__color_apply_header_color}m\1\\\e[0m/g")\n" 
+    __color_apply__current_coloring_result="$(mktemp)"
+    __color_apply__next_coloring_result="$(mktemp)"
+
+    echo "$__color_apply__in_text" >"$__color_apply__current_coloring_result"
+    echo "$__color_apply__in_text" | __color_apply_once >"$__color_apply__next_coloring_result"
+
+    while [ "$(stat -c %s "$__color_apply__current_coloring_result")" != "$(stat -c %s "$__color_apply__next_coloring_result")" ]; do
+        cat "$__color_apply__next_coloring_result" >"$__color_apply__current_coloring_result"
+        cat "$__color_apply__current_coloring_result" | __color_apply_once >"$__color_apply__next_coloring_result"
+    done
+
+    printf '%s\n' "$(cat "$__color_apply__current_coloring_result")"
 }
 
 # Signature: {input} | color_apply -> {colored output}
@@ -486,7 +522,7 @@ configuration_merge() {
 # Signagure: get_codes -> {codes one per line}
 # [pipeline starter]
 get_codes() {
-    echo "$codes" | command sed 's/^\(.\).*/\1/g'
+    echo "$codes" | command sed 's/^\*\{2\}\(.\)\*\{2\}.*/\1/g'
 }
 
 # Signagure: get_cli_options -> {cli options one per line}
@@ -510,59 +546,59 @@ into_several_lines() {
 # Signagure: help_description -> {help text}
 # [pipeline starter]
 help_description() {
-    echo "# Description #
+    echo "#Description#
 A utility to perform simple Regex-based colorization of your input"
 }
 
 # Signagure: help_reasoning -> {help text}
 # [pipeline starter]
 help_reasoning() {
-    echo "# Reasoning #
+    echo "#Reasoning#
 Programs often output their --help | -h message without any colors which can be hard to read"
 }
 
 # Signagure: help_cli -> {help text}
 # [pipeline starter]
 help_cli() {
-    echo "# CLI #
+    echo "#CLI#
 $cli"
 }
 
 # Signagure: help_codes -> {help text}
 # [pipeline starter]
 help_codes() {
-    echo "# Codes #
+    echo "#Codes#
 $codes"
 }
 
 # Signagure: help_argument_format -> {help text}
 # [pipeline starter]
 help_argument_format() {
-    echo "# Argument format #
-{color} placeholder actually is $color_format where \"bold\" and \"italic\" are optional
-{target} placeholder actually is {(headers|bold|italic|options|placeholders),...} where listed values can be written via comma like \"headers,bold\""
+    echo "#Argument format#
+{color} placeholder actually is $color_format where **bold** and **italic** are optional
+{target} placeholder actually is {(headers|bold|italic|options|placeholders),...} where listed values can be written via comma like **headers,bold**"
 }
 
 # Signagure: help_notation -> {help text}
 # [pipeline starter]
 help_notation() {
-    echo "# Placeholder notation #
+    echo "#Placeholder notation#
 $notation"
 }
 
 # Signagure: help_examples -> {help text}
 # [pipeline starter]
 help_examples() {
-    echo "# Examples #
+    echo "#Examples#
 grep --help | $program --theme {path}: color grep help
 grep --help | $program --options {color_code}: color grep help"
 }
 
-# Signagure: help_notation -> {help text}
+# Signagure: help_contacts -> {help text}
 # [pipeline starter]
 help_contacts() {
-    echo "# Contacts #
-EmilyGraceSeville7cfg@gmail.com - program author email"
+    echo "#Contacts#
+**EmilyGraceSeville7cfg@gmail.com** - program author email"
 }
 
 # Signagure: help -> {help text}
@@ -575,7 +611,7 @@ help() {
         string_append "$(help_notation)" | string_append_long_section_break |
         string_append "$(help_codes)" | string_append_long_section_break |
         string_append "$(help_examples)" | string_append_long_section_break |
-        string_append "$(help_contacts)" | color_apply | more
+        string_append "$(help_contacts)" | color_apply
 }
 
 configuration_initialize
@@ -741,7 +777,7 @@ while [ $# -gt 0 ]; do
         theme="$argument"
         throw_if_theme_doesnt_exist "$theme" || exit
 
-        configuration "$theme" | configuration_format
+        configuration "$theme" | configuration_remove_comments
         shift
         ;;
 
@@ -765,13 +801,13 @@ while [ $# -gt 0 ]; do
         italic_style="$argument"
         throw_if_color_option_is_invalid '--italic-style|-i' "$italic_style" italic || exit
         
-        user_overrides | user_overrides_add italic "$bold_style" | user_overrides_save
+        user_overrides | user_overrides_add italic "$italic_style" | user_overrides_save
         shift
     ;;
 
     --options-style | -O | options-style:)
         options_style="$argument"
-        throw_if_color_option_is_invalid '--options-style|-o' "$options_style" options || exit
+        throw_if_color_option_is_invalid '--options-style|-O' "$options_style" options || exit
         
         user_overrides | user_overrides_add options "$options_style" | user_overrides_save
         shift
@@ -779,7 +815,7 @@ while [ $# -gt 0 ]; do
 
     --placeholders-style | -P | placeholders-style:)
         placeholders_style="$argument"
-        throw_if_color_option_is_invalid '--placeholders-style|-o' "$placeholders_style" placeholders || exit
+        throw_if_color_option_is_invalid '--placeholders-style|-P' "$placeholders_style" placeholders || exit
         
         user_overrides | user_overrides_add placeholders "$placeholders_style" | user_overrides_save
         shift
